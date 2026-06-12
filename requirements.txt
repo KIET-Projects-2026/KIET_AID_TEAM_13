@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+torch
+transformers
+sentencepiece
+accelerate
+numpy<2
+sqlalchemy
+passlib[bcrypt]
+python-jose

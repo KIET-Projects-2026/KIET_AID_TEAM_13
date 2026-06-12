@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Chat App</title>
+
+<style>
+:root{
+  --bg:#343541;
+  --sidebar:#202123;
+  --text:#ececec;
+  --input:#40414f;
+  --hover:#2a2b32;
+  --green:#10a37f;
+}
+
+/* LIGHT MODE */
+body.light{
+  --bg:#ffffff;
+  --sidebar:#f7f7f8;
+  --text:#111;
+  --input:#f1f5f9;
+  --hover:#e5e7eb;
+}
+
+body{
+  margin:0;
+  font-family:system-ui;
+  background:var(--bg);
+  color:var(--text);
+  transition:0.3s;
+}
+
+/* ===== PAGES ===== */
+.page{display:none;height:100vh;}
+.center{display:flex;justify-content:center;align-items:center;}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--sidebar);
+  padding:30px;
+  border-radius:10px;
+  width:320px;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:8px 0;
+  border:none;
+  border-radius:6px;
+  background:var(--input);
+  color:var(--text);
+}
+
+button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border:none;
+  background:var(--green);
+  color:white;
+  border-radius:6px;
+  cursor:pointer;
+}
+/* LOADING DOTS */
+.loading-dots{
+  display:flex;
+  gap:5px;
+}
+
+.loading-dots span{
+  width:6px;
+  height:6px;
+  background:#ccc;
+  border-radius:50%;
+  animation:blink 1.4s infinite;
+}
+
+.loading-dots span:nth-child(2){animation-delay:0.2s;}
+.loading-dots span:nth-child(3){animation-delay:0.4s;}
+
+@keyframes blink{
+  0%,80%,100%{opacity:0;}
+  40%{opacity:1;}
+}
+/* ===== APP ===== */
+.app{display:flex;height:100vh;}
+
+/* SIDEBAR */
+.sidebar{
+  width:260px;
+  background:var(--sidebar);
+  display:flex;
+  flex-direction:column;
+  padding:10px;
+}
+
+.new-chat{
+  border:1px solid #555;
+  padding:10px;
+  border-radius:6px;
+  cursor:pointer;
+  margin-bottom:10px;
+}
+
+.history{flex:1;overflow:auto;}
+
+.chat-item{
+  padding:10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.chat-item:hover{
+  background:var(--hover);
+}
+
+.profile{
+  border-top:1px solid #444;
+  padding:10px;
+}
+
+/* MAIN */
+.main{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+}
+
+.header{
+  padding:12px;
+  border-bottom:1px solid #444;
+}
+
+/* CHAT */
+.chat{
+  flex:1;
+  overflow:auto;
+  padding:20px;
+}
+
+/* MESSAGE */
+.msg-wrap{
+  display:flex;
+  margin:10px 0;
+}
+
+.msg{
+  max-width:60%;
+  padding:12px;
+  border-radius:10px;
+}
+.cursor{
+  display:inline-block;
+  width:2px;
+  background:#ccc;
+  margin-left:2px;
+  animation:blinkCursor 1s infinite;
+}
+
+@keyframes blinkCursor{
+  0%,50%,100%{opacity:1;}
+  25%,75%{opacity:0;}
+}
+
+/* USER RIGHT */
+.msg-wrap.user{
+  justify-content:flex-end;
+}
+.msg.user{
+  background:#2563eb;
+  color:white;
+}
+
+
+/* BOT LEFT */
+.msg-wrap.bot{
+  justify-content:flex-start;
+}
+.msg.bot{
+  background:#444654;
+}
+
+/* INPUT */
+.input-container{
+  padding:15px;
+}
+
+.input-box{
+  display:flex;
+  background:var(--input);
+  border-radius:25px;
+  padding:10px;
+}
+
+textarea{
+  flex:1;
+  background:transparent;
+  border:none;
+  color:var(--text);
+  outline:none;
+  resize:none;
+}
+
+textarea::placeholder{
+  color:#9ca3af;
+}
+
+.send{
+  background:var(--green);
+  border:none;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="page center">
+<div class="card">
+<h2>Login</h2>
+<input id="loginEmail" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Password">
+<p id="loginError" style="color:red"></p>
+<button onclick="login()">Login</button>
+<p>New user? <a href="#" onclick="showRegister()">Register</a></p>
+</div>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="page center">
+<div class="card">
+<h2>Register</h2>
+<input id="name" placeholder="Username">
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<p id="registerError" style="color:red"></p>
+<button onclick="register()">Register</button>
+<p>Already user? <a href="#" onclick="showLogin()">Login</a></p>
+</div>
+</div>
+
+<!-- CHAT -->
+<div id="chatPage" class="page">
+<div class="app">
+
+<div class="sidebar">
+<div class="new-chat" onclick="newChat()">+ New Chat</div>
+<div id="history" class="history"></div>
+
+<div class="profile">
+👤 <span id="userName"></span><br>
+
+<select id="themeSelect">
+  <option value="dark">Dark</option>
+  <option value="light">Light</option>
+</select>
+
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+
+<div class="main">
+<div class="header">AI Assistant</div>
+
+<div id="chat" class="chat"></div>
+
+<div class="input-container">
+<div class="input-box">
+<textarea id="q" placeholder="Send a message..."></textarea>
+<button class="send" onclick="ask()">➤</button>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const BASE="http://127.0.0.1:8000";
+const loginPage = document.getElementById("loginPage");
+const registerPage = document.getElementById("registerPage");
+const chatPage = document.getElementById("chatPage");
+const userName = document.getElementById("userName");
+const historyDiv = document.getElementById("history");
+let chats=[];
+let current=-1;
+
+/* ===== PAGE ===== */
+function showLogin(){loginPage.style.display="flex";registerPage.style.display="none";chatPage.style.display="none";}
+function showRegister(){loginPage.style.display="none";registerPage.style.display="flex";chatPage.style.display="none";}
+function showChat(){loginPage.style.display="none";registerPage.style.display="none";chatPage.style.display="block";}
+
+/* INIT */
+if(localStorage.token){
+  showChat();
+  userName.innerText=localStorage.username;
+  loadHistory();
+}else showLogin();
+
+/* ===== AUTH ===== */
+async function login(){
+  let r=await fetch(BASE+"/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      email:loginEmail.value,
+      password:loginPassword.value
+    })
+  });
+
+  let d=await r.json();
+
+  if(d.token){
+    localStorage.token=d.token;
+    localStorage.username=d.username;
+    showChat();
+    userName.innerText=d.username;
+    loadHistory();
+  }else{
+    loginError.innerText=d.detail;
+  }
+}
+
+async function register(){
+  await fetch(BASE+"/register",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      username:name.value,
+      email:email.value,
+      password:password.value
+    })
+  });
+  alert("Registered!");
+  showLogin();
+}
+
+function logout(){
+  localStorage.clear();
+  location.reload();
+}
+
+/* ===== CHAT ===== */
+function newChat(){
+  current=chats.length;
+  chats.push([]);
+  renderHistory();
+  renderChat();
+}
+
+function renderHistory(){
+  historyDiv.innerHTML="";
+  chats.forEach((c,i)=>{
+    let d=document.createElement("div");
+    d.className="chat-item";
+    d.innerText=c[0]?.q || "New Chat";
+    d.onclick=()=>{current=i;renderChat();};
+    historyDiv.appendChild(d);
+  });
+}
+
+function renderChat(){
+  chat.innerHTML="";
+  chats[current].forEach(m=>{
+    add(m.q,"user");
+    add(m.a,"bot");
+  });
+}
+
+function add(text, role){
+  let wrap=document.createElement("div");
+  wrap.className="msg-wrap "+role;
+
+  let div=document.createElement("div");
+  div.className="msg "+role;
+  div.innerText=text;
+
+  wrap.appendChild(div);
+  chat.appendChild(wrap);
+  chat.scrollTop=chat.scrollHeight;
+}
+function showLoading(){
+  let wrap = document.createElement("div");
+  wrap.className = "msg-wrap bot";
+
+  let msg = document.createElement("div");
+  msg.className = "msg bot";
+
+  msg.innerHTML = `
+    <div class="loading-dots">
+      <span></span><span></span><span></span>
+    </div>
+  `;
+
+  wrap.appendChild(msg);
+  chat.appendChild(wrap);
+
+  chat.scrollTop = chat.scrollHeight;
+
+  return msg; // return element to update later
+}
+async function ask(){
+  let qv = q.value.trim();
+  if(!qv) return;
+
+  if(current < 0) newChat();
+
+  add(qv,"user");
+  q.value="";
+
+  // 🔥 SHOW LOADING
+  let loadingMsg = showLoading();
+
+  try{
+    let r = await fetch(BASE+"/ask",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+localStorage.token
+      },
+      body:JSON.stringify({question:qv})
+    });
+
+    let d = await r.json();
+
+    // 🔥 REPLACE LOADING WITH ANSWER
+    loadingMsg.innerText = d.answer || d.detail || "Error";
+
+    chats[current].push({q:qv,a:d.answer});
+    renderHistory();
+
+  }catch(e){
+    loadingMsg.innerText = "Server error";
+  }
+}
+/* ===== HISTORY ===== */
+async function loadHistory(){
+  let r=await fetch(BASE+"/history",{
+    headers:{Authorization:"Bearer "+localStorage.token}
+  });
+
+  let d=await r.json();
+
+  if(Array.isArray(d)){
+    chats=[d.map(x=>({q:x.question,a:x.answer}))];
+  }else{
+    chats=[[]];
+  }
+
+  current=0;
+  renderHistory();
+  renderChat();
+}
+
+/* ===== INPUT UX ===== */
+q.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.shiftKey){
+    e.preventDefault();
+    ask();
+  }
+});
+
+/* ===== THEME ===== */
+themeSelect.onchange=()=>{
+  if(themeSelect.value==="light"){
+    document.body.classList.add("light");
+  }else{
+    document.body.classList.remove("light");
+  }
+};
+</script>
+
+</body>
+</html>
